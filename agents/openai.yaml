@@ -1,0 +1,4 @@
+interface:
+  display_name: "本氏烟草半叶枯斑抑制率"
+  short_description: "半叶病斑面积测量、反光复核、自动预标注与用户图像训练"
+  default_prompt: "使用 $tobacco-half-leaf-efficacy 分析我的半叶对照照片，或用人工核对的标注继续训练模型。"

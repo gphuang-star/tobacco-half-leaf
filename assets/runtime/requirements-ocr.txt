@@ -1,0 +1,4 @@
+# Optional offline OCR backend. Base GUI/analysis/training do not require it.
+-r requirements.txt
+rapidocr-onnxruntime==1.4.4
+onnxruntime==1.20.1

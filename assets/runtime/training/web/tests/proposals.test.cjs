@@ -1,0 +1,22 @@
+const assert = require('node:assert/strict');
+require('../app.js');
+const c = globalThis.annotationCore;
+const record = { width: 6, height: 2, lesion: new Uint8Array(12), glare: new Uint8Array(12),
+  proposal: { lesion: Uint8Array.from([2,2,2,0,0,0,0,0,0,0,0,0]), glare: Uint8Array.from([0,2,2,0,0,0,0,0,0,0,0,0]), normal: Uint8Array.from([0,0,0,2,2,2,0,0,0,0,0,0]) } };
+record.lesion[2] = 1; record.glare[2] = 1; record.glare[4] = 2;
+const operation = c.adoptProposal(record), diff = c.strokeDiff(record, operation.changes, operation.auxChanges);
+assert.deepEqual([record.lesion[0],record.glare[0]], [2,0], 'lesion does not infer no glare');
+assert.deepEqual([record.lesion[1],record.glare[1]], [2,2], 'independent positives can overlap');
+assert.deepEqual([record.lesion[2],record.glare[2]], [1,1], 'existing human labels win');
+assert.deepEqual([record.lesion[3],record.glare[3]], [1,1], 'visible normal patch supplies negatives');
+assert.deepEqual([record.lesion[4],record.glare[4]], [0,2], 'human glare blocks hidden normal inference');
+assert.equal(record.lesion[6] + record.glare[6], 0, 'proposal outside stays unknown');
+const removed = c.rejectProposalComponent(record, [1], 'glare'), removedDiff = c.strokeDiff(record, removed.changes, removed.auxChanges);
+assert.deepEqual([record.lesion[1],record.glare[1]], [2,0], 'rejecting glare retains white lesion');
+assert.equal(record.glareRejected[1], 2); c.applyDiff(record, removedDiff, 'before');
+assert.deepEqual([record.lesion[1],record.glare[1]], [2,2]); assert.equal(record.glareAdopted[1], 2);
+const changes = new Map(), auxChanges = new Map(); c.paintSegment(record,[.5,.5],[.5,.5],1,'lesion',changes,auxChanges);
+assert.equal(record.proposalAdopted[0],0,'manual painting clears candidate ownership');
+const rejected = c.rejectProposalComponent(record,[0],'lesion'); assert.equal(record.lesion[0],2,'point delete cannot remove an existing manual label');
+c.applyDiff(record,diff,'before'); assert.deepEqual([record.lesion[1],record.glare[1]],[0,0]); assert.equal(record.lesion[2],1);
+console.log('Proposal adoption, independent heads, manual priority, source-aware rejection and atomic undo passed.');

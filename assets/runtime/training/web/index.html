@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>叶片标注台 · 人工训练标注</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand"><span class="brand-mark">叶</span><div><h1>叶片标注台</h1><p>软件先识别，您只改错补漏。</p></div></div>
+    <div class="steps"><span><b>1</b> 自动识别</span><i>›</i><span><b>2</b> 点改错块</span><i>›</i><span><b>3</b> 采用并核对</span></div>
+    <div class="header-actions"><span id="connectionBadge" class="connection">本地标注</span><button id="importProjectButton" class="quiet">打开工程</button><button id="exportButton" class="quiet">导出工程</button><button id="saveButton" class="primary">保存</button></div>
+  </header>
+  <div class="app-body">
+    <aside class="sidebar">
+      <div class="sidebar-head"><div><h2>照片</h2><span id="datasetName">尚未导入</span></div><span id="imageCount" class="count">0</span></div>
+      <div class="import-actions"><button id="folderButton">导入文件夹</button><button id="filesButton" class="quiet">添加照片</button></div>
+      <div id="imageList" class="image-list" role="listbox" aria-label="照片列表"></div>
+      <div class="sidebar-bottom"><span id="batchProgress">0 张已核对</span><div class="progress-track"><span id="batchProgressFill"></span></div><p>同一片叶的连拍，请填写相同叶片组。</p></div>
+    </aside>
+    <main class="workspace">
+      <section class="proposal-toolbar" aria-label="自动病斑识别">
+        <div class="proposal-heading"><div><strong>先自动识别，再一键采用</strong><p id="proposalMessage">打开照片后自动标出病斑候选，您只需点删错块、补漏。</p></div><label class="proposal-visibility"><input id="showProposals" type="checkbox" checked>显示自动候选</label></div>
+        <div class="proposal-actions"><button id="acceptProposalButton" class="primary">采用本图预标注</button><button data-tool="proposal_keep" class="proposal-button">点保留整块</button><button data-tool="proposal_remove_lesion" class="proposal-button selected">点删病斑</button><button data-tool="proposal_remove_glare" class="proposal-button">点删反光</button><span class="divider"></span><label class="proposal-sensitivity">识别灵敏度 <input id="proposalSensitivity" type="range" min="0" max="100" value="50"><output id="proposalSensitivityValue">50</output></label><button id="refreshProposalButton">重新识别</button></div>
+      </section>
+      <details id="manualDetails" class="manual-details"><summary>手工补画（需要时再用，只改错补漏）</summary>
+      <section class="painting-toolbar" aria-label="标注工具">
+        <div class="main-tools">
+          <button class="tool" data-tool="lesion" aria-pressed="false"><span class="tool-dot lesion"></span><strong>病斑</strong><small>1</small></button>
+          <button class="tool" data-tool="glare" aria-pressed="false"><span class="tool-dot glare"></span><strong>反光</strong><small>2</small></button>
+          <button class="tool" data-tool="normal" aria-pressed="false"><span class="tool-dot normal"></span><strong>正常</strong><small>3</small></button>
+          <button class="tool" data-tool="erase" aria-pressed="false"><span class="eraser-mark">⌫</span><strong>橡皮擦</strong><small>4</small></button>
+        </div>
+        <div class="secondary-tools"><button class="unclear" data-tool="unclear">看不清</button><span class="divider"></span><label class="brush-label">画笔 <input id="radius" type="range" min="1" max="140" value="18"><output id="radiusValue">18 px</output></label><button id="undoButton" title="撤销 Ctrl+Z">↶ 撤销</button><button id="redoButton" title="重做 Ctrl+Y">↷ 重做</button></div>
+      </section>
+      </details>
+      <section class="canvas-panel">
+        <div class="canvas-topline"><div><h2 id="imageTitle">导入一张叶片照片</h2><span id="imagePosition">准备开始</span></div><div class="view-tools"><button id="originalButton">按住看原图</button><label>叠加 <input id="opacity" type="range" min="10" max="85" value="46"></label><button id="fitButton">适应窗口</button><span id="zoomValue">100%</span></div></div>
+        <div id="canvasStage" class="canvas-stage"><canvas id="mainCanvas" tabindex="0" aria-label="点选整块病斑候选，或在需要时补画"></canvas><div id="emptyState" class="empty-state"><div class="empty-leaf">◒</div><h2>导入照片，软件先识别病斑</h2><p>不必逐个描画；先看自动候选，再点改错块。<br>候选只有经您采用并核对后才用于训练。</p><button id="emptyImportButton" class="primary">选择照片</button></div><div id="canvasHint" class="canvas-hint">点整块改错 · 滚轮缩放 · 空格拖动 · 按住「原图」对照</div></div>
+        <div class="canvas-footer"><div class="legend"><span><i class="lesion"></i>病斑</span><span><i class="glare"></i>反光</span><span><i class="normal"></i>已标正常</span><span class="legend-note">自动候选独立显示，未采用不进训练。</span></div><div class="navigation"><button id="previousButton">← 上一张</button><button id="nextButton" class="next-button">下一张 →</button></div></div>
+      </section>
+      <section class="review-bar"><div class="group-field"><label for="leafGroup">叶片组</label><input id="leafGroup" placeholder="同一片叶的连拍填相同组名" autocomplete="off" maxlength="160"></div><label class="review-checkbox"><input id="reviewed" type="checkbox"><span>已核对病斑、反光和绿色正常样本</span></label><div id="saveState" class="save-state">未开始</div><div class="label-count"><b id="annotatedPixels">0</b><span>像素已标注</span></div></section>
+      <section class="training-bar"><div><strong id="trainingTitle">标好并核对后，开始训练</strong><p id="trainingMessage">病斑、反光分别学习；没有标注时不会开始训练。</p><p id="validationMessage" hidden></p><div id="trainingProgress" class="training-progress" hidden><span></span></div></div><div class="training-actions"><a id="trainingReportButton" href="/api/training/report" download="训练报告.json" hidden>查看训练报告</a><button id="trainButton" class="train-button">开始训练模型 <span>→</span></button></div></section>
+    </main>
+  </div>
+  <footer class="app-status"><span id="statusMessage" role="status" aria-live="polite">照片与标注均在本机处理。</span><span id="toolHint">病斑：涂出真实病斑区域。</span></footer>
+  <input id="folderInput" type="file" webkitdirectory multiple accept="image/*" hidden>
+  <input id="filesInput" type="file" multiple accept="image/*" hidden>
+  <input id="projectInput" type="file" accept=".json,application/json" hidden>
+  <script src="app.js"></script>
+</body>
+</html>
